@@ -1,7 +1,7 @@
 import typing
 
 from BaseClasses import Item, ItemClassification
-
+from .Locations import number_platforms_per_cluster, number_buttons_per_cluster, pipe_clusters, lift_clusters, jumppad_clusters
 
 class ItemData(typing.NamedTuple):
     code: typing.Optional[int]
@@ -18,6 +18,8 @@ item_table["Grass"] = ItemData(9999999, ItemClassification.progression_depriorit
 item_table["Starting Platform"] = ItemData(9999998, ItemClassification.filler) 
 item_table["Goal Location"] = ItemData(9999997, ItemClassification.progression)
 item_table[":)"] = ItemData(9999996, ItemClassification.filler)
+
+item_table["Spawn Platform 2-2"] = ItemData(999, ItemClassification.progression)
 
 item_table["Ledge Grab"] = ItemData(9999990, ItemClassification.progression | ItemClassification.useful)
 item_table["Progressive Wall Jump"] = ItemData(9999991, ItemClassification.progression | ItemClassification.useful)
@@ -63,6 +65,17 @@ item_table["Defunct Minigame"] = ItemData(9999880, ItemClassification.progressio
 item_table["Defunct Rando Minigame"] = ItemData(9999870, ItemClassification.progression)
 
 item_table["Relocate Minigame"] = ItemData(9999860, ItemClassification.progression)
+
+item_table = item_table | {
+    **{f"OR: Platform {i}-{j}": ItemData(11010000 + i * 100 + j, ItemClassification.progression)
+       for i in range(1, 32) for j in range(1, number_platforms_per_cluster[i] + 1)},
+    **{f"OR: Pipe {i}-{j}": ItemData(11030000 + i * 100 + j, ItemClassification.progression)
+       for i in range(1, 32) for j in range(1, pipe_clusters.get(i, 0) + 1)},
+    **{f"OR: Lift {i}-{j}": ItemData(11040000 + i * 100 + j, ItemClassification.progression)
+       for i in range(1, 32) for j in range(1, lift_clusters.get(i, 0) + 1)},
+    **{f"OR: Jump Pad {i}-{j}": ItemData(11050000 + i * 100 + j, ItemClassification.progression)
+       for i in range(1, 32) for j in range(1, jumppad_clusters.get(i, 0) + 1)},
+}
 
 
 # for i in range(0, 101):

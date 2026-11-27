@@ -50,7 +50,7 @@ class RefunctWorld(World):
     
     item_name_groups = item_groups
 
-    ap_world_version = "1.8.0"
+    ap_world_version = "2.0.0"
         
     def get_filler_item_name(self) -> str:
         return ":)"
@@ -72,6 +72,7 @@ class RefunctWorld(World):
         
         items_to_add = []
         locs_force_filler = []
+        
         for name in item_table:
             if "Cluster" in name and name != "Cluster 1":
                 items_to_add.append(name)
@@ -232,6 +233,15 @@ class RefunctWorld(World):
                 items_to_add.append("Relocate Minigame")
             for _ in range(6 - num_unlocks):
                 items_to_add.append("Flower")
+                
+        if self.object_rando:
+            for item in [item for item in item_table]:
+                if "OR: " in item and item != "OR: Platform 1-2":
+                    items_to_add.append(item)
+            items_to_add.append("Flower")
+            items_to_add.append("Flower")
+            items_to_add.append("Flower")
+        self.multiworld.push_precollected(self.create_item("OR: Platform 1-2"))
                    
         if self.options.nerf_minigame_checks.value:
             if "Vanilla Minigame" in self.minigames:
@@ -307,6 +317,8 @@ class RefunctWorld(World):
                     if "Flower" in items_to_add:
                         items_to_add.remove("Flower")
                         locs_force_filler.append(loc)
+        
+            
                 
         for loc in locs_force_filler:
             items_to_add.append("Flower")                        
@@ -437,11 +449,13 @@ class RefunctWorld(World):
                 self.minigames = regen["minigames"]
             if "seeker_platforms" in regen:
                 self.seeker_platforms = regen["seeker_platforms"]
+            if "object_rando" in regen:
+                self.object_rando = regen["object_rando"]
         else:
             # Seeker Minigame info
             all_platforms = platforms_without_button_ids.copy() + platforms_with_button_ids.copy()
             self.seeker_platforms = self.multiworld.random.sample(all_platforms, 10)
-            
+            self.object_rando = self.options.add_object_rando.value
             
             minigames_weights = self.options.minigames_likeliness.value
             population = list(minigames_weights.keys())
@@ -606,6 +620,12 @@ class RefunctWorld(World):
                 region_object = self.multiworld.get_region("Relocate Minigame", self.player)
                 region_object.locations.append(RefunctLocation(self.player, loc_name, loc_data.id, region_object))
         
+        if self.object_rando:
+            for loc_name, loc_data in [(a, b) for a, b in location_table.items() if b.type_of_check == "OR"]:
+                self.multiworld.regions.append(Region(f"{loc_data.id}", self.player, self.multiworld))
+                region_object = self.multiworld.get_region(f"{loc_data.id}", self.player)
+                region_object.locations.append(RefunctLocation(self.player, loc_name, loc_data.id, region_object))
+
         
     def set_og_randomizer_order(self):
         # OG Randomizer Minigame info
@@ -1063,6 +1083,42 @@ class RefunctWorld(World):
             region_b = self.multiworld.get_region("Relocate Minigame", self.player)
             region_a.connect(region_b, f"Enter Relocate Minigame", 
                 Has("Relocate Minigame"))
+        
+        if self.object_rando:
+            region_a = self.multiworld.get_region("10010102", self.player)
+            region_b = self.multiworld.get_region("11010102", self.player)
+            region_a.connect(region_b)
+            
+            connections = load_json_data_list_of_lists("connections_OR.json")
+            
+            for lis in all_connections:
+                if len(lis) > 2 and lis[2] == "Cubes":
+                    connections.append([lis[0] + 1000000, lis[1] + 1000000])
+                    
+            inverse_item_table = {v.code: k for k, v in item_table.items()}
+            for [a,b] in connections:
+                try:
+                    self.multiworld.get_region(f"{a}", self.player)
+                except KeyError:
+                    self.multiworld.regions.append(Region(f"{a}", self.player, self.multiworld))
+                try:
+                    self.multiworld.get_region(f"{b}", self.player)
+                except KeyError:
+                    self.multiworld.regions.append(Region(f"{b}", self.player, self.multiworld))
+                    
+                region_a = self.multiworld.get_region(f"{a}", self.player)
+                region_b = self.multiworld.get_region(f"{b}", self.player)
+                
+                
+                if b > 11060000:
+                    region_a.connect(region_b, f"OR {a} to {b}")
+                else:
+                    # find key in dict with value b in item_table
+                    name_of_loc = inverse_item_table.get(b, None)
+                    region_a.connect(region_b, f"OR {a} to {b}", Has(name_of_loc))
+                
+                     
+
 
     def create_item(self, name: str, force_useful = False) -> Item:
         item_data = item_table[name]
@@ -1092,7 +1148,8 @@ class RefunctWorld(World):
         slot_data["seeker_platforms"] = self.seeker_platforms
         slot_data["og_randomizer_order"] = self.og_randomizer_order
         slot_data["rando_mountain_order"] = self.rando_mountain_order
-            
+        
+        slot_data["object_rando"] = self.object_rando
         slot_data["minigames"] = self.minigames
         slot_data["has_clique"] = "Clique" in self.minigames
         slot_data["relocate_minigame_seed"] = self.relocate_seed
