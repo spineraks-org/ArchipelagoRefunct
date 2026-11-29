@@ -115,12 +115,23 @@ class NumberOfUnlocksPerMinigame(Range):
     range_end = 2
 
 
-class AddObjectRando(Toggle):
+class ObjectRando(Choice):
     """
-    Adds the Object Rando gamemode.
+    The Object Rando gamemode starts you out in a world with only the starting platform.
+    Collect "Object Rando Objects" to make a path towards platforms and cubes.
+    Every platform is worth 1 point, every cube is worth 5.
+    Reach certain scores to get your checks. There are 50 checks.
+    
+    No - Object Rando is not included
+    Isolated - There is one item in the multiworld that unlocks the minigame and from there you can beat the entire gamemode in one go.
+    Shuffled - 15 items are shuffled in the multiworld. With every item you can do stuff, and if you have 10 you can beat the gamemode.
     """
-    display_name = "Add Object Rando"
-    default = False
+    
+    display_name = "Object Rando"
+    option_no = 0
+    option_isolated = 1
+    option_shuffled = 2
+    default = 2
 
 
 class MinigamesLikeliness(OptionCounter):
@@ -337,7 +348,7 @@ class RefunctOptions(PerGameCommonOptions):
     cubes: Cubes
     extra_cubes: ExtraCubes
     
-    add_object_rando: AddObjectRando
+    object_rando: ObjectRando
     number_of_minigames: NumberOfMinigames
     nerf_minigame_checks: NerfMinigameChecks
     number_of_unlocks_per_minigame: NumberOfUnlocksPerMinigame
@@ -367,9 +378,9 @@ refunct_option_groups = [
         ],
     ),
     OptionGroup(
-        "Minigames",
+        "Objects & Minigames",
         [
-            AddObjectRando,
+            ObjectRando,
             NumberOfMinigames,
             NerfMinigameChecks,
             NumberOfUnlocksPerMinigame,

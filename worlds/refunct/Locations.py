@@ -244,10 +244,7 @@ location_table = {
     **{f"Relocate Minigame: Camera {i}"  : LocData(10171000 + i, i, None, "Minigame", "Relocate")
        for i in range(1, 4)},
     
-    **{f"OR: Platform {i}-{j}": LocData(11010000 + i * 100 + j, i, j, "OR", None)
-       for i in range(1, 32) for j in range(1, number_platforms_per_cluster[i] + 1)},
-    **{f"OR: Cube {i}-{j}": LocData(11060000 + i * 100 + j, i, j, "OR", None)
-       for (i, j) in cube_clusters},
+    **{f"Object Rando: {i} point{'' if i == 1 else 's'}": LocData(10180000 + i, i, None, "OR", "OR") for i in range(1, 341)},
 }
 location_table["Funny Bridge Game Minigame: Cube"] = LocData(10130000, None, None, "Minigame", "Funny Bridge Game")
 location_table["Clique: The Button"] = LocData(10130001, None, None, "Minigame", "Clique")

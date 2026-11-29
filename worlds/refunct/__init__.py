@@ -10,8 +10,8 @@ from BaseClasses import Item, ItemClassification, Location, MultiWorld, Region, 
 from worlds.AutoWorld import WebWorld, World
 
 from .Items import RefunctItem, item_table, item_groups
-from .Locations import location_table, RefunctLocation, starting_platform, platforms_with_button_on_them, platforms_without_button_ids, platforms_with_button_ids, block_brawl_scores, block_blub_scores
-from .Options import Goal, RefunctOptions, RenameGrass, RenameFlowers, Cubes, ExtraCubes, refunct_option_groups
+from .Locations import location_table, RefunctLocation, starting_platform, number_platforms_per_cluster, platforms_with_button_on_them, platforms_without_button_ids, platforms_with_button_ids, block_brawl_scores, block_blub_scores, cube_clusters,  pipe_clusters, lift_clusters, jumppad_clusters
+from .Options import Goal, RefunctOptions, RenameGrass, RenameFlowers, Cubes, ExtraCubes, refunct_option_groups, ObjectRando
 
 from rule_builder.rules import (Rule, CanReachEntrance, Has, HasAll, HasAny, HasFromListUnique, HasGroupUnique,
                                 OptionFilter, True_, CanReachLocation, HasGroup)
@@ -51,6 +51,10 @@ class RefunctWorld(World):
     item_name_groups = item_groups
 
     ap_world_version = "2.0.0"
+    
+    object_rando_thresholds = [4, 14, 30, 52, 80, 114, 154, 200, 252, 310]
+    object_rando_scores = [1, 2, 3, 4, 6, 8, 10, 13, 14, 16, 19, 23, 27, 30, 31, 36, 41, 46, 52, 58, 64, 71, 78, 80, 86, 94, 102, 111, 114, 120, 129, 139, 149, 154, 159, 170, 181, 192, 200, 204, 216, 228, 241, 252, 254, 267, 281, 295, 310, 325]
+            
         
     def get_filler_item_name(self) -> str:
         return ":)"
@@ -234,15 +238,18 @@ class RefunctWorld(World):
             for _ in range(6 - num_unlocks):
                 items_to_add.append("Flower")
                 
-        if self.object_rando:
-            for item in [item for item in item_table]:
-                if "OR: " in item and item != "OR: Platform 1-2":
-                    items_to_add.append(item)
-            items_to_add.append("Flower")
-            items_to_add.append("Flower")
-            items_to_add.append("Flower")
-        self.multiworld.push_precollected(self.create_item("OR: Platform 1-2"))
-                   
+        if self.object_rando == "isolated":
+            for _ in range(1):
+                items_to_add.append("Object Rando Objects")
+                # other 10 are forced placed at thresholds (11 in total because after final threshold)
+            for _ in range(39):
+                items_to_add.append("Flower")
+        if self.object_rando == "shuffled":
+            for _ in range(15):
+                items_to_add.append("Object Rando Objects")
+            for _ in range(35):
+                items_to_add.append("Flower")
+        
         if self.options.nerf_minigame_checks.value:
             if "Vanilla Minigame" in self.minigames:
                 location_names = [i.name for i in self.multiworld.get_locations(self.player) if "Vanilla Minigame" in i.name]
@@ -317,14 +324,23 @@ class RefunctWorld(World):
                     if "Flower" in items_to_add:
                         items_to_add.remove("Flower")
                         locs_force_filler.append(loc)
-        
-            
+            if self.object_rando:
+                location_names = [f"Object Rando: {score} point{'' if score == 1 else 's'}" for score in self.object_rando_scores if score not in self.object_rando_thresholds]
+                count = 15
+                if self.object_rando == "isolated":
+                    count = 35
+                location_names_el = self.multiworld.random.sample(location_names, count)
+                for loc in location_names_el:
+                    if "Flower" in items_to_add:
+                        items_to_add.remove("Flower")
+                        locs_force_filler.append(loc)
                 
+                
+              
         for loc in locs_force_filler:
             items_to_add.append("Flower")                        
         
         effects_and_traps = self.options.effects_and_traps.value
-        
         
         trap_items = []
         for thing, value in effects_and_traps.items():
@@ -455,7 +471,12 @@ class RefunctWorld(World):
             # Seeker Minigame info
             all_platforms = platforms_without_button_ids.copy() + platforms_with_button_ids.copy()
             self.seeker_platforms = self.multiworld.random.sample(all_platforms, 10)
-            self.object_rando = self.options.add_object_rando.value
+            if self.options.object_rando == ObjectRando.option_no:
+                self.object_rando = ""
+            if self.options.object_rando == ObjectRando.option_isolated:
+                self.object_rando = "isolated"
+            if self.options.object_rando == ObjectRando.option_shuffled:
+                self.object_rando = "shuffled"
             
             minigames_weights = self.options.minigames_likeliness.value
             population = list(minigames_weights.keys())
@@ -621,10 +642,16 @@ class RefunctWorld(World):
                 region_object.locations.append(RefunctLocation(self.player, loc_name, loc_data.id, region_object))
         
         if self.object_rando:
+            self.multiworld.regions.append(Region("Object Rando Scores", self.player, self.multiworld))
+            region_object = self.multiworld.get_region("Object Rando Scores", self.player)
             for loc_name, loc_data in [(a, b) for a, b in location_table.items() if b.type_of_check == "OR"]:
-                self.multiworld.regions.append(Region(f"{loc_data.id}", self.player, self.multiworld))
-                region_object = self.multiworld.get_region(f"{loc_data.id}", self.player)
-                region_object.locations.append(RefunctLocation(self.player, loc_name, loc_data.id, region_object))
+                if loc_data.id % 10000 in self.object_rando_scores:
+                    region_object.locations.append(RefunctLocation(self.player, loc_name, loc_data.id, region_object))
+        
+        if self.object_rando == "isolated":
+            for thr in self.object_rando_thresholds:
+                loc = self.get_location(f"Object Rando: {thr} point{'' if thr == 1 else 's'}")
+                loc.place_locked_item(self.create_item("Object Rando Objects"))
 
         
     def set_og_randomizer_order(self):
@@ -849,13 +876,91 @@ class RefunctWorld(World):
             placed.add(choice)
 
         self.rando_mountain_order = result
+   
+    
+    def set_object_rando_groups(self, all_connections, connections):    
+        for (a,b) in cube_clusters:
+            connections.append((11010000 + 100 * a + b, 11060000 + 100 * a + b))
         
-    def set_rules(self):           
+        unlocks = [11010102]
+
+        all_object_rando_items = [
+            *[11010000 + i * 100 + j for i in range(1, 32) for j in range(1, number_platforms_per_cluster[i] + 1)],
+            *[11030000 + i * 100 + j for i in range(1, 32) for j in range(1, pipe_clusters.get(i, 0) + 1)],
+            *[11040000 + i * 100 + j for i in range(1, 32) for j in range(1, lift_clusters.get(i, 0) + 1)],
+            *[11050000 + i * 100 + j for i in range(1, 32) for j in range(1, jumppad_clusters.get(i, 0) + 1)],
+            *[11060000 + i * 100 + j for (i, j) in cube_clusters],
+        ]
+        all_object_rando_locs_platforms = [11010000 + i * 100 + j for i in range(1, 32) for j in range(1, number_platforms_per_cluster[i] + 1)]
+        all_object_rando_locs_cubes = [11060000 + i * 100 + j for (i, j) in cube_clusters]
+        
+        # remove annoying underwater platform
+        all_object_rando_items.remove(11011802)
+        all_object_rando_locs_platforms.remove(11011802)
+        
+        reachable_items = [11010102]
+        all_object_rando_items = [item for item in all_object_rando_items if item not in reachable_items]
+        not_reachable_items = []
+        full_info = []
+        unlocks = []
+        
+        second_item = self.multiworld.random.choice([11011005, 11010105, 11010104, 11010202, 11011104, 11010303])
+        
+        while all_object_rando_items:
+            if second_item:
+                next_item = second_item
+                second_item = None
+                unlocks.append(next_item)
+                reachable_items.append(next_item)
+            else:
+                next_item = self.multiworld.random.choice([item for item in all_object_rando_items])
+                unlocks.append(next_item)
+                not_reachable_items.append(next_item)
+                
+            # remove from all_object_rando_items
+            all_object_rando_items = [item for item in all_object_rando_items if item not in unlocks]
             
+            # check if there is a connection from reachable to not_reachable_items
+            done = False
+            while not done:
+                done = True
+                for connection in connections:
+                    a = connection[0]
+                    b = connection[1]
+                    if a in reachable_items and b in not_reachable_items:
+                        reachable_items.append(b)
+                        not_reachable_items.remove(b)
+                        done = False
+            score = len([item for item in reachable_items if item in all_object_rando_locs_platforms]) \
+                + len([item for item in reachable_items if item in all_object_rando_locs_cubes]) * 5
+            full_info.append((next_item, score))
+        
+        groups = []
+        current_group = []
+        ind_threshold = 0
+        threshold = self.object_rando_thresholds[ind_threshold]
+        last_c = 0
+        for (a,c) in full_info:
+            while last_c >= threshold:
+                groups.append(current_group)
+                current_group = []
+                ind_threshold += 1
+                if ind_threshold < len(self.object_rando_thresholds):
+                    threshold = self.object_rando_thresholds[ind_threshold]
+                else:
+                    threshold = 999999999
+            current_group.append(a)
+            last_c = c
+        groups.append(current_group)
+        
+        self.object_rando_groups = groups
+        
+    def set_rules(self):    
+        
         def load_json_data_list_of_lists(data_name: str) -> List[List[Any]]:
             return orjson.loads(pkgutil.get_data(__name__, "data/" + data_name).decode("utf-8-sig"))    
-        
         all_connections = load_json_data_list_of_lists("connections.json")
+        connections = load_json_data_list_of_lists("connections_OR.json")
         
         cube_reqs = {}
         if self.options.cubes == Cubes.option_always:
@@ -1085,40 +1190,19 @@ class RefunctWorld(World):
                 Has("Relocate Minigame"))
         
         if self.object_rando:
+            self.set_object_rando_groups(all_connections, connections)
+            
             region_a = self.multiworld.get_region("10010102", self.player)
-            region_b = self.multiworld.get_region("11010102", self.player)
+            region_b = self.multiworld.get_region("Object Rando Scores", self.player)
             region_a.connect(region_b)
             
-            connections = load_json_data_list_of_lists("connections_OR.json")
+            needed = 1
+            for i, score in enumerate(self.object_rando_scores):
+                loc = self.get_location(f"Object Rando: {score} point{'' if score == 1 else 's'}")
+                self.set_rule(loc, Has("Object Rando Objects", needed))
+                if score in self.object_rando_thresholds:
+                    needed = min(needed+1, len(self.object_rando_thresholds))
             
-            for lis in all_connections:
-                if len(lis) > 2 and lis[2] == "Cubes":
-                    connections.append([lis[0] + 1000000, lis[1] + 1000000])
-                    
-            inverse_item_table = {v.code: k for k, v in item_table.items()}
-            for [a,b] in connections:
-                try:
-                    self.multiworld.get_region(f"{a}", self.player)
-                except KeyError:
-                    self.multiworld.regions.append(Region(f"{a}", self.player, self.multiworld))
-                try:
-                    self.multiworld.get_region(f"{b}", self.player)
-                except KeyError:
-                    self.multiworld.regions.append(Region(f"{b}", self.player, self.multiworld))
-                    
-                region_a = self.multiworld.get_region(f"{a}", self.player)
-                region_b = self.multiworld.get_region(f"{b}", self.player)
-                
-                
-                if b > 11060000:
-                    region_a.connect(region_b, f"OR {a} to {b}")
-                else:
-                    # find key in dict with value b in item_table
-                    name_of_loc = inverse_item_table.get(b, None)
-                    region_a.connect(region_b, f"OR {a} to {b}", Has(name_of_loc))
-                
-                     
-
 
     def create_item(self, name: str, force_useful = False) -> Item:
         item_data = item_table[name]
@@ -1150,6 +1234,12 @@ class RefunctWorld(World):
         slot_data["rando_mountain_order"] = self.rando_mountain_order
         
         slot_data["object_rando"] = self.object_rando
+        slot_data["object_rando_groups"] = self.object_rando_groups
+        slot_data["object_rando_thresholds"] = self.object_rando_thresholds
+        slot_data["object_rando_scores"] = self.object_rando_scores
+        print(slot_data["object_rando_groups"])
+        print(slot_data["object_rando_thresholds"])
+        print(slot_data["object_rando_scores"])
         slot_data["minigames"] = self.minigames
         slot_data["has_clique"] = "Clique" in self.minigames
         slot_data["relocate_minigame_seed"] = self.relocate_seed
