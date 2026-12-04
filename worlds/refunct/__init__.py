@@ -1312,8 +1312,8 @@ class RefunctWorld(World):
         slot_data["og_randomizer_order"] = self.og_randomizer_order
         slot_data["rando_mountain_order"] = self.rando_mountain_order
         
+        slot_data["object_rando"] = self.object_rando
         if self.object_rando:
-            slot_data["object_rando"] = self.object_rando
             slot_data["object_rando_groups"] = self.object_rando_groups
             slot_data["object_rando_thresholds"] = self.object_rando_thresholds
             slot_data["object_rando_scores"] = self.object_rando_scores
