@@ -85,7 +85,8 @@ class NumberOfMinigames(Range):
     """
     Refunct allows for adding several minigames to your game, which you have to unlock first.
     This options sets how many minigames are included in the game.
-    Set this to -1 if you want all minigames. Set this to 0 if you don't want any minigames.
+    Set this to -1 if you want all minigames. This even includes minigames not in your yaml, but excludes minigames with likeliness 0.
+    Set this to 0 if you don't want any minigames.
     Another option allows you to tweak how likely each minigame is to be included, but the default is probably OK!
     """
     display_name = "Number of Minigames"

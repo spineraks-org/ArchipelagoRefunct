@@ -11,7 +11,7 @@ from worlds.AutoWorld import WebWorld, World
 
 from .Items import RefunctItem, item_table, item_groups
 from .Locations import location_table, RefunctLocation, starting_platform, number_platforms_per_cluster, platforms_with_button_on_them, platforms_without_button_ids, platforms_with_button_ids, block_brawl_scores, block_blub_scores, cube_clusters,  pipe_clusters, lift_clusters, jumppad_clusters
-from .Options import Goal, RefunctOptions, RenameGrass, RenameFlowers, Cubes, ExtraCubes, refunct_option_groups, ObjectRando
+from .Options import Goal, RefunctOptions, RenameGrass, RenameFlowers, Cubes, ExtraCubes, refunct_option_groups, ObjectRando, MinigamesLikeliness
 
 from rule_builder.rules import (Rule, CanReachEntrance, Has, HasAll, HasAny, HasFromListUnique, HasGroupUnique,
                                 OptionFilter, True_, CanReachLocation, HasGroup)
@@ -53,7 +53,7 @@ class RefunctWorld(World):
     ap_world_version = "2.0.0"
     
     object_rando_thresholds = [4, 14, 30, 52, 80, 114, 154, 200, 252, 310]
-    object_rando_scores = [1, 2, 3, 4, 6, 8, 10, 13, 14, 16, 19, 23, 27, 30, 31, 36, 41, 46, 52, 58, 64, 71, 78, 80, 86, 94, 102, 111, 114, 120, 129, 139, 149, 154, 159, 170, 181, 192, 200, 204, 216, 228, 241, 252, 254, 267, 281, 295, 310, 325]
+    object_rando_scores = [1, 2, 3, 4, 6, 8, 10, 13, 14, 16, 19, 23, 27, 30, 31, 36, 41, 46, 52, 58, 64, 71, 78, 80, 86, 94, 102, 111, 114, 120, 129, 139, 149, 154, 159, 170, 181, 192, 200, 204, 216, 228, 241, 252, 267, 281, 295, 310, 316, 322]
             
         
     def get_filler_item_name(self) -> str:
@@ -477,23 +477,25 @@ class RefunctWorld(World):
                 self.object_rando = "isolated"
             if self.options.object_rando == ObjectRando.option_shuffled:
                 self.object_rando = "shuffled"
-            
-            minigames_weights = self.options.minigames_likeliness.value
-            population = list(minigames_weights.keys())
-            weights = list(minigames_weights.values())
+                
             num_minigames = self.options.number_of_minigames.value
-            if num_minigames == -1:
-                num_minigames = len([w for w in weights if w > 0])
-
-            k = min(num_minigames, len([w for w in weights if w > 0]))
-            self.minigames = []
-            for _ in range(k):
-                choice = self.random.choices(population=population, weights=weights, k=1)[0]
-                idx = population.index(choice)
-                self.minigames.append(choice)
-                population.pop(idx)
-                weights.pop(idx)
-                                
+            if num_minigames == -1:  # all minigames
+                self.minigames = sorted([key._schema for key in MinigamesLikeliness.schema._schema.keys()])
+                for minigame, weight in self.options.minigames_likeliness.value.items():
+                    if weight == 0 and minigame in self.minigames:  # except weight 0
+                        self.minigames.remove(minigame)
+            else:    
+                minigames_weights = self.options.minigames_likeliness.value
+                population = list(minigames_weights.keys())
+                weights = list(minigames_weights.values())
+                k = min(num_minigames, len([w for w in weights if w > 0]))
+                self.minigames = []
+                for _ in range(k):
+                    choice = self.random.choices(population=population, weights=weights, k=1)[0]
+                    idx = population.index(choice)
+                    self.minigames.append(choice)
+                    population.pop(idx)
+                    weights.pop(idx)
 
 
         regions = []
