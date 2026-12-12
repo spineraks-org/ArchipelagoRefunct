@@ -19,8 +19,6 @@ item_table["Starting Platform"] = ItemData(9999998, ItemClassification.filler)
 item_table["Goal Location"] = ItemData(9999997, ItemClassification.progression)
 item_table[":)"] = ItemData(9999996, ItemClassification.filler)
 
-item_table["Spawn Platform 2-2"] = ItemData(999, ItemClassification.progression)
-
 item_table["Ledge Grab"] = ItemData(9999990, ItemClassification.progression | ItemClassification.useful)
 item_table["Progressive Wall Jump"] = ItemData(9999991, ItemClassification.progression | ItemClassification.useful)
 item_table["Swim"] = ItemData(9999992, ItemClassification.progression | ItemClassification.useful)
