@@ -118,14 +118,14 @@ class NumberOfUnlocksPerMinigame(Range):
 
 class ObjectRando(Choice):
     """
-    The Object Rando gamemode starts you out in a world with only the starting platform.
+    The Object Rando (OR) gamemode starts you out in a world with only the starting platform.
     Collect "Object Rando Objects" to make a path towards platforms and cubes.
     Every platform is worth 1 point, every cube is worth 5.
     Reach certain scores to get your checks. There are 50 checks.
     
     No - Object Rando is not included
-    Isolated - There is one item in the multiworld that unlocks the minigame and from there you can beat the entire gamemode in one go.
-    Shuffled - 15 items are shuffled in the multiworld. With every item you can do stuff, and if you have 10 you can beat the gamemode.
+    Isolated - There is one OR unlock item in the multiworld that unlocks the minigame and from there you can beat the entire gamemode in one go.
+    Shuffled - 15 OR unlocks item are shuffled in the multiworld. With every item you can get checks, and if you have 10 you can beat the gamemode.
     """
     
     display_name = "Object Rando"

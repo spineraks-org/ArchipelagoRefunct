@@ -956,8 +956,8 @@ class RefunctWorld(World):
             ),
         ]
         for (a,b) in cube_connections:
-            connections.append((11010000 + 100 * a + b, 11060000 + 100 * a + b))
-        
+            connections.append([a+1000000,b+1000000])
+                    
         unlocks = [11010102]
 
         all_object_rando_items = [
@@ -979,7 +979,6 @@ class RefunctWorld(World):
         not_unlocked_but_reachable_items = []
         not_unlocked_not_reachable_items = [item for item in all_object_rando_items if item not in reachable_items]
         full_info = []
-        
         
         while not_unlocked_but_reachable_items or not_unlocked_not_reachable_items:
             next_item = None
@@ -1016,6 +1015,8 @@ class RefunctWorld(World):
             score = len([item for item in reachable_items if item in all_object_rando_locs_platforms]) \
                 + len([item for item in reachable_items if item in all_object_rando_locs_cubes]) * 5
             full_info.append((next_item, score))
+        
+        self.object_rando_max = score                    
         groups = []
         current_group = []
         ind_threshold = 0
@@ -1319,6 +1320,7 @@ class RefunctWorld(World):
             slot_data["object_rando_groups"] = self.object_rando_groups
             slot_data["object_rando_thresholds"] = self.object_rando_thresholds
             slot_data["object_rando_scores"] = self.object_rando_scores
+            slot_data["object_rando_max"] = self.object_rando_max
         slot_data["minigames"] = self.minigames
         slot_data["has_clique"] = "Clique" in self.minigames
         slot_data["relocate_minigame_seed"] = self.relocate_seed
